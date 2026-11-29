@@ -16,6 +16,7 @@ import tarfile
 import time
 
 RESULT = "SRT_NATIVE_RESULT "
+DEBIAN_VERSIONS = {"debian": "13", "debian12": "12", "debian13": "13"}
 
 
 def unpack(directory, digest, sha):
@@ -70,8 +71,12 @@ def verify_os(target):
             raise ValueError("Expected FreeBSD")
     else:
         values = dict(line.split("=", 1) for line in Path("/etc/os-release").read_text().splitlines() if "=" in line)
-        if platform.system() != "Linux" or values.get("ID", "").strip('"') != target:
+        version = DEBIAN_VERSIONS.get(target)
+        expected_id = "debian" if version else target
+        if platform.system() != "Linux" or values.get("ID", "").strip('"') != expected_id:
             raise ValueError("Unexpected Linux distribution")
+        if version and values.get("VERSION_ID", "").strip('"') != version:
+            raise ValueError("Expected Debian " + version)
 
 
 def stop_group(process):
@@ -187,7 +192,7 @@ def worker(target, sha, timeout, lease):
 def cleanup(directory, sha):
     import shutil
     directory = directory.resolve()
-    if directory.parent != (Path.home()/"ci"/"starroute").resolve() or not re.fullmatch(r"run-(freebsd|rocky|debian)-[A-Za-z0-9]+", directory.name):
+    if directory.parent != (Path.home()/"ci"/"starroute").resolve() or not re.fullmatch(r"run-(freebsd|rocky|debian|debian12|debian13|ubuntu)-[A-Za-z0-9]+", directory.name):
         raise ValueError("Cleanup path outside StarRoute runs")
     marker=directory/"source"/".ci-source-sha"
     if marker.read_text().strip()!=sha:
@@ -207,7 +212,7 @@ def main():
     clean.add_argument("directory")
     clean.add_argument("sha")
     run = sub.add_parser("worker")
-    run.add_argument("target", choices=["freebsd", "rocky", "debian"])
+    run.add_argument("target", choices=["freebsd", "rocky", *DEBIAN_VERSIONS, "ubuntu"])
     run.add_argument("sha")
     run.add_argument("--timeout", type=int, default=3300)
     run.add_argument("--lease", type=int, default=45)

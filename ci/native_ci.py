@@ -23,8 +23,12 @@ LINER_SHA = "ad20f564955bb97e43addac3c4f18e79c7eef62c"
 TARGETS = {
     "freebsd": ("takeshi@10.0.0.50", "/home/ci/.ssh/id_ed25519_freebsd_ci"),
     "rocky": ("ci-test@10.0.0.51", "/home/ci/.ssh/id_ed25519_rocky_ci"),
-    "debian": ("ci-test@10.0.0.59", "/home/ci/.ssh/id_ed25519_debian_ci"),
+    "debian12": ("ci-test@10.0.0.61", "/home/ci/.ssh/id_ed25519_debian12_ci"),
+    "debian13": ("ci-test@10.0.0.59", "/home/ci/.ssh/id_ed25519_debian_ci"),
+    "ubuntu": ("ci-test@10.0.0.53", "/home/ci/.ssh/id_ed25519_ubuntu_ci"),
 }
+DEFAULT_TARGETS = ("freebsd", "rocky", "debian13")
+TARGETS["debian"] = TARGETS["debian13"]
 
 
 def timestamp():
@@ -212,7 +216,7 @@ def main():
     cancelled = threading.Event()
     for signum in (signal.SIGINT, signal.SIGTERM):
         signal.signal(signum, lambda signum, frame: cancelled.set())
-    targets = list(TARGETS) if args.target == "all" else [args.target]
+    targets = list(DEFAULT_TARGETS) if args.target == "all" else [args.target]
     started = time.monotonic()
     results = run_parallel(targets, lambda target: execute_target(target, archive, digest, sha, output, cancelled, fixture, fixture_digest))
     ok = all_passed(results, targets, sha) and not cancelled.is_set()
