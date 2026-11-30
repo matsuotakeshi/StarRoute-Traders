@@ -7,7 +7,7 @@
 |---|---|---|---|
 | FreeBSD Regression (`starroute-ci.yml`) | PR / 手動 | 全回帰＋CLI＋実Telnet | `StarRoute / FreeBSD required` |
 | Linux Compatibility | 手動、Linux変更・Linuxリリース前 | Rocky上の選択テスト＋短いTelnet/PTY Door試験 | 該当変更のレビューで確認 |
-| Debian Compatibility | Debian固有変更時に手動 | Debian子機上の同じ限定試験 | 通常必須ではない |
+| Debian / Ubuntu Compatibility | 対象OS固有の変更時に手動 | Debian 13・Debian 12・Ubuntuから選んだ子機上の同じ限定試験 | 通常必須ではない |
 | Extended Tests | 手動 | hosted OS 1つ・Python 1つを選択して全回帰 | 通常必須ではない |
 
 Python対応は3.10以上。通常は3.12、追加バージョンは必要時だけ選ぶ。WindowsもExtended Testsで選択する。
@@ -26,7 +26,7 @@ Linux関連変更ではマージ前に該当Linux証跡を確認する（GitHub�
 ## 操作と省資源
 
 Actionsでworkflowを選び、mainを指定してRun workflowを実行する。
-Linux/Debian/Extendedは必要な対象だけ選ぶ。通常はmainの手動workflowを使用する。
+Linux・Debian / Ubuntu・Extendedは必要な対象だけ選ぶ。通常はmainの手動workflowを使用する。
 マージ前のLinux関連変更は、信頼済みの対象コミットを専用作業領域に配置し、
 同じnative supervisorと共有VMロックを利用して確認する。試験起動だけのコミットは作らない。
 
@@ -39,7 +39,7 @@ PRの仮マージSHAとmain SHAは異なるため、PR成功をmain実行済み�
 
 ## 安全・結果
 
-10.0.0.54の既存StarRoute runner (`starroute-native`) を利用。Debian子機は `ci-test@10.0.0.59` に `/home/ci/.ssh/id_ed25519_debian_ci` で接続し、親機の `ci` ユーザーの `known_hosts` に登録したホスト鍵を照合する。
+10.0.0.54の既存StarRoute runner (`starroute-native`) を利用。Debian 13は `ci-test@10.0.0.59`、Debian 12は `ci-test@10.0.0.61`、Ubuntuは `ci-test@10.0.0.53` を使う。各接続には親機の `/home/ci/.ssh/` にある `id_ed25519_debian_ci`、`id_ed25519_debian12_ci`、`id_ed25519_ubuntu_ci` をそれぞれ使い、親機の `ci` ユーザーの `known_hosts` に登録したホスト鍵を照合する。
 Liner用runner、本番、root管理admission hookは変更しない。
 各VMの `~/ci/.liner-notes-native.lock` で別プロジェクトとも排他。待機中もheartbeatで中止を検知する。
 一時パス・DB・ポートはStarRoute専用。終了時はSHAマーカーが一致する自分のrunだけを削除する。

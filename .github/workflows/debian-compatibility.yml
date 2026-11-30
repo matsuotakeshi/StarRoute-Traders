@@ -1,6 +1,12 @@
-name: Debian Compatibility
+name: Debian / Ubuntu Compatibility
 on:
   workflow_dispatch:
+    inputs:
+      target:
+        description: Linux verification host
+        type: choice
+        options: [debian13, debian12, ubuntu]
+        default: debian13
 permissions:
   contents: read
 concurrency:
@@ -8,6 +14,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   compatibility:
+    name: Compatibility / ${{ inputs.target }}
     if: ${{ github.repository == 'matsuotakeshi/StarRoute-Traders' && github.ref == 'refs/heads/main' }}
     runs-on: [self-hosted, Linux, X64, starroute-native]
     timeout-minutes: 35
@@ -16,12 +23,14 @@ jobs:
         with:
           persist-credentials: false
       - name: Native verification
-        run: python3 ci/native_ci.py --target debian --output "$RUNNER_TEMP/starroute-native-${{ github.run_id }}-${{ github.run_attempt }}"
+        env:
+          TARGET: ${{ inputs.target }}
+        run: python3 ci/native_ci.py --target "$TARGET" --output "$RUNNER_TEMP/starroute-native-${{ github.run_id }}-${{ github.run_attempt }}"
       - name: Retain logs and results
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: starroute-native-results
+          name: starroute-native-${{ inputs.target }}-results
           path: |
             ${{ runner.temp }}/starroute-native-${{ github.run_id }}-${{ github.run_attempt }}/*.log
             ${{ runner.temp }}/starroute-native-${{ github.run_id }}-${{ github.run_attempt }}/*.json
