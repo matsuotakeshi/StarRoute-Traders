@@ -55,3 +55,10 @@ SSH失敗・結果未生成も成功扱いにしない。branch protectionは新
 v0.21.0 `96f2b37e0bd1a92c337692ed3dc205d38d7908d8`:
 https://github.com/matsuotakeshi/StarRoute-Traders/actions/runs/42590614375
 旧構成の3OS各599件、Windows589件＋POSIX専用10skipが成功。これを再試験せず保持する。
+
+## オンデマンドVM連携
+
+親機の管理者が共通基盤を設定し `CI_VM_TARGETS=freebsd` を有効にした場合、
+native CIはOSごとに予約してからリモート処理を開始する。失敗・キャンセル時は
+所有状態を保留し、管理サービスに接続できない場合は対象試験を失敗させる。
+設定がない場合は従来どおり。既存のPR admissionとゲスト側ロックは維持する。

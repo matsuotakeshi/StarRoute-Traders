@@ -15,6 +15,7 @@ import subprocess
 import sys
 import threading
 import time
+from vm_lease import run_target as run_with_vm
 
 from native_remote import RESULT
 
@@ -200,7 +201,7 @@ def main():
     event=json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
     if sha != head or not allowed(os.environ,event):
         raise ValueError('Native checkout or trusted event mismatch')
-    if subprocess.check_output(["git", "diff", "HEAD", "--", "ci/native_ci.py", "ci/native_remote.py"], cwd=ROOT):
+    if subprocess.check_output(["git", "diff", "HEAD", "--", "ci/native_ci.py", "ci/native_remote.py", "ci/vm_lease.py"], cwd=ROOT):
         raise ValueError("Native supervisor differs from committed source")
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=False)
@@ -218,7 +219,7 @@ def main():
         signal.signal(signum, lambda signum, frame: cancelled.set())
     targets = list(DEFAULT_TARGETS) if args.target == "all" else [args.target]
     started = time.monotonic()
-    results = run_parallel(targets, lambda target: execute_target(target, archive, digest, sha, output, cancelled, fixture, fixture_digest))
+    results = run_parallel(targets, lambda target: run_with_vm(target, cancelled, lambda: execute_target(target, archive, digest, sha, output, cancelled, fixture, fixture_digest)))
     ok = all_passed(results, targets, sha) and not cancelled.is_set()
     report = {"source_sha": sha, "archive_sha256": digest, "ok": ok,
               "liner_fixture_sha": LINER_SHA, "targets": targets, "duration_seconds": round(time.monotonic() - started, 3), "results": results}
